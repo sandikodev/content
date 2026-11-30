@@ -226,7 +226,7 @@ Before opening a new issue, I reviewed several existing reports so the new one a
 
 ## Draft issue body
 
-The following is the issue text prepared for [`LiberNT/LiberNT`](https://github.com/LiberNT/LiberNT/issues). It will be published after final review, and this section will then link to the issue number.
+The following is the issue text published as [LiberNT issue #1083](https://github.com/LiberNT/LiberNT/issues/1083). It is preserved here so the evidence trail stays readable even if the issue thread grows.
 
 ````markdown
 # Title
@@ -353,7 +353,7 @@ I can provide additional logs, raw GPT dumps, or a minimal reproduction ISO/disk
 
 ## What happens next
 
-The issue is intentionally written to invite clarification rather than force a diagnosis. If maintainers confirm that installer sizing is expected, the right outcome is documentation. If it is not expected, the 1.9 GiB boundary becomes a concrete bug report with exact sector numbers and a verified workaround.
+[Issue #1083](https://github.com/LiberNT/LiberNT/issues/1083) is intentionally written to invite clarification rather than force a diagnosis. If maintainers confirm that installer sizing is expected, the right outcome is documentation. If it is not expected, the 1.9 GiB boundary becomes a concrete bug report with exact sector numbers and a verified workaround.
 
 If they point to issue #68 instead, that is also useful: it means the boot-media symptoms should be treated as a VirtualBox-on-Hyper-V interaction, and the LiberNT-specific question becomes narrower.
 
