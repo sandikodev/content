@@ -21,7 +21,7 @@ image: "/images/blog/dev-tools.webp"
 draft: false
 ---
 
-A 16 GB virtual disk reported 16 GB everywhere except where it mattered: inside the guest, LiberNT still saw a **1.9 GiB** NTFS volume. The task was not “run a resize command.” It was to prove what kind of problem this was, choose a safe path, get explicit approval for the only mutating step, and leave a clean, bootable VM.
+The LiberNT VM was first installed on a small (~2 GB) VHD to test the installer with minimal specifications. The install succeeded. Its resources were then raised step by step — CPU, VRAM, processor count, RAM, and finally the disk to 16 GB. The enlarged disk reported 16 GB everywhere except where it mattered: inside the guest, LiberNT still saw a **1.9 GiB** NTFS volume. The task was not “run a resize command.” It was to prove what kind of problem this was, choose a safe path, get explicit approval for the only mutating step, and leave a clean, bootable VM.
 
 This post is the full record of how that was done with two MCP servers that have very different jobs:
 
@@ -29,7 +29,7 @@ This post is the full record of how that was done with two MCP servers that have
 - **Windows MCP** acted as the **host execution layer**: PowerShell, filesystem access, screenshots/OCR, process checks, and controlled GUI input on the Windows desktop.
 
 > [!NOTE]
-> This article documents the successful workaround. It does **not** claim that the underlying LiberNT boot/media behavior is fixed. The follow-up article examines why the workaround was needed and prepares an upstream bug report.
+> This article documents the successful workaround. It does **not** claim that the underlying boot/media behavior is fixed. The follow-up article examines why the workaround was needed and records the [published upstream issue](https://github.com/LiberNT/LiberNT/issues/1083).
 
 ---
 
@@ -482,11 +482,11 @@ This happened only after the resized disk had booted successfully. During the op
 
 The resize worked, but the path to get there exposed behavior that still deserves upstream attention:
 
-- The LiberNT ISO behaved as a Windows PE installer and was difficult to boot reliably through the tested VirtualBox paths.
-- The installed system lived on a 1.9 GiB partition despite a 16 GiB virtual disk.
-- The usable fix required an offline host-side resize, not an in-guest supported flow.
+- The bootable ISO did not boot while the installed VHD was attached, even after boot priority was changed.
+- The system volume stayed at its original ~2 GB size after the VHD was enlarged to 16 GB.
+- The usable fix required an offline host-side resize, not the bootable recovery flow that was intended.
 
-That is the subject of the next article: **the workaround was successful, but it may be compensating for a LiberNT boot/media or installer issue that the community should investigate**.
+That is the subject of the next article and [issue #1083](https://github.com/LiberNT/LiberNT/issues/1083): **the workaround was successful, but the bootable-media path still needs an answer from upstream**.
 
 ## References
 

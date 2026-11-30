@@ -1,6 +1,6 @@
 ---
 title: "The Workaround Was Not the Fix: Investigating LiberNT Boot Media and Partition Sizing"
-description: "The LiberNT guest reached 15.9 GiB after an offline resize, but the boot path and installer behavior that made it necessary still need upstream attention. Here is the evidence and the GitHub issue we are preparing."
+description: "After a LiberNT install on a 2 GB VHD was enlarged to 16 GB, the bootable ISO would not boot while the installed VHD was attached. Here is the evidence and the upstream issue we published."
 date: 2026-11-30T13:05:00+07:00
 author: "Sandikodev"
 categories: ["DevOps", "Open Source"]
@@ -22,11 +22,13 @@ draft: false
 
 In the [previous article](/libernt-virtualbox-mcp-disk-resize-workflow), a LiberNT guest was expanded from **1.9 GiB** to **15.9 GiB** using `awesome-virtualbox-mcp` as a read-only decision layer and Windows MCP as the execution layer. The VM booted successfully afterward.
 
-That result solved the immediate problem. It did not answer a more interesting question:
+That result solved the immediate problem, but it was a workaround. The original install was made into a small (~2 GB) VHD only to test the installer with minimal specifications, and it succeeded. The VM resources were then raised step by step — CPU, VRAM, processor count, RAM, and finally the disk to 16 GB. Disk Management inside LiberNT saw the 16 GB disk, but the system volume was still about 2 GB and needed to be stretched.
 
-> Why did a 16 GiB virtual disk need an offline host-side partition resize at all?
+The intended way to stretch it was a bootable recovery environment, as with Windows or Linux recovery media. The real problem appeared there:
 
-This article separates what was proven from what is still suspected, and turns the remaining uncertainty into an actionable upstream report.
+> When the installed VHD and the LiberNT bootable ISO are both attached, setting the ISO as the boot device does not boot into it.
+
+This article separates what was proven from what is still suspected, and records the [upstream issue we published](https://github.com/LiberNT/LiberNT/issues/1083).
 
 ---
 
@@ -41,7 +43,7 @@ P2: Microsoft reserved partition, 16 MiB
 P3: Basic data partition, 1.9 GiB, NTFS
 ```
 
-The virtual disk was already 16 GiB. Partition 3 simply stopped at sector `4,192,255`, leaving about 14 GiB unallocated.
+The VM was first installed on a ~2 GB VHD and the disk was enlarged later. The virtual disk was already 16 GiB when the stretch was attempted. Partition 3 simply stopped at sector `4,192,255`, leaving about 14 GiB unallocated.
 
 The successful repair was:
 
@@ -68,12 +70,9 @@ That is a valid repair. It is not a normal user experience.
 | Firmware restored to EFI | Installed LiberNT OS boots normally |
 | WinPE GUI interaction | Unreliable; one accidental installer click caused a runaway setup process |
 
-Two practical conclusions follow:
+These experiments were reversible setup checks. This report is not about which attachment happened to work best. It is about the case where the installed VHD and the bootable ISO were attached together and the ISO still would not boot after the boot priority was changed.
 
-- The ISO should be treated as **optical media**, not USB storage, in this VirtualBox setup.
-- EFI is required for the installed OS because the guest disk is GPT with an EFI system partition.
-
-But those are operational conclusions, not root-cause proof. They tell us how to get the machine to boot; they do not tell us why the installed image ended up undersized or why the bootable path is fragile.
+Those earlier observations are environment context, not root-cause proof. They describe how the machine behaved during testing; they do not explain why the bootable route was unavailable when it was actually needed.
 
 ---
 
@@ -103,7 +102,7 @@ This version: LiberNT CIAA 7-amd64-dev 20261128-80F8bbe
 
 So the ISO is not a simple live image that boots directly into the installed desktop. It is installer media that can detect an existing installation and offer an upgrade path.
 
-That matters because LiberNT’s `INSTALL.md` says Setup can create, delete, format, shrink, and extend partitions, and PR #122 verified shrink/grow behavior against Windows 11. The question is therefore not “does LiberNT support resize?” It is why this detected-installation, upgrade-style path left the partition at 1.9 GiB and did not expose a supported in-guest step to extend it.
+That detection is not the problem being reported. The install had already succeeded earlier on a ~2 GB VHD. The question is why this bootable media could not be used as a recovery environment to stretch the system volume after the VHD was enlarged to 16 GB.
 
 ---
 
@@ -125,7 +124,7 @@ That does **not** mean the LiberNT guest in this session failed the same way:
 - the fragile path was the bootable installer ISO;
 - the temporary BIOS boot was used only to reach WinPE for testing.
 
-It does mean an upstream report must include the host virtualization context instead of blaming the guest OS. The most accurate framing is a combination of at least three layers: LiberNT installer behavior, bootable-media handling, and VirtualBox firmware behavior on this host.
+It does mean the upstream report should include the host virtualization context as environment information. It is listed as context only: the installed EFI OS booted fine, and the failure being reported is the bootable ISO path with the installed VHD attached.
 
 ---
 
@@ -133,37 +132,37 @@ It does mean an upstream report must include the host virtualization context ins
 
 ```mermaid
 flowchart TD
-    S[Symptom: 16 GiB disk, 1.9 GiB system partition] --> H1[H1: upgrade-style path leaves partition undersized]
-    S --> H2[H2: boot media path is fragile under VirtualBox/Hyper-V handling]
+    S[Main issue: bootable ISO will not boot while installed VHD is attached] --> H2[H2: bootable-media path selection fails with two media attached]
+    S --> H1[H1: system volume stayed at initial size after VHD enlargement]
     S --> H3[H3: WinPE GUI input is unreliable in this guest]
     S --> H4[H4: VHD/VDI assumptions differ in boot manager setup]
 
-    H1 --> E1[Strong: GPT evidence + successful offline extension]
-    H2 --> E2[Strong: USB temp eject, optical path worked, NEM/MTRR log evidence]
+    H2 --> E2[Strong: boot priority set, ISO still not selected; host diskpart extend worked]
+    H1 --> E1[Strong: 16 GiB disk detected, ~2 GiB OS volume, extend fixed it]
     H3 --> E3[Medium: repeated input failures, OCR observation worked]
     H4 --> E4[Weak: VHD used only as host repair container]
 
-    E1 --> Q[Need maintainer clarification]
-    E2 --> Q
+    E2 --> Q[Need maintainer clarification]
+    E1 --> Q
     E3 --> Q
     E4 --> Q
 ```
 
-### H1 — The detected-installation path left the partition undersized
+### H1 — The system volume stayed at its original size after the VHD was enlarged
 
 **Evidence: strong.**
 
-The virtual disk was 16 GiB and partition 3 was 1.9 GiB. After only extending that partition and NTFS, the same installed OS booted normally. That strongly suggests the installed image itself was healthy; the partition boundary was the limiting factor.
+The VM was installed on a ~2 GB VHD, then the virtual disk was increased to 16 GiB. Disk Management saw 16 GiB, but partition 3 still ended at the old boundary. After only extending that partition and NTFS, the same installed OS booted normally. That suggests the installed image itself was healthy; the partition boundary was the limiting factor.
 
-**What is not proven:** whether this is intended behavior, a limitation of the CI image, or a bug in the installer flow.
+**What is not proven:** the supported in-guest procedure for stretching an already installed system after the VHD is expanded.
 
-### H2 — Boot media path handling is inconsistent
+### H2 — The bootable ISO is not selected when the installed VHD is also attached
 
-**Evidence: strong for the symptom, uncertain for the cause.**
+**Evidence: strong for the symptom, unknown for the cause.**
 
-USB-attached ISO media was marked `temp eject` and boot fell through to disk. Optical/DVD media worked better. EFI was needed for the installed GPT system, while BIOS firmware helped reach WinPE for testing. The log also shows the Hyper-V/NEM MTRR condition from issue #68.
+With the installed VHD and the LiberNT bootable ISO both attached, setting the ISO as the boot device did not boot into it. Earlier tests showed USB-attached media being marked `temp eject` and optical/DVD media behaving differently, but the reported failure is the two-media case at the moment a recovery boot was actually needed.
 
-**What is not proven:** whether LiberNT’s boot manager mishandles USB mass-storage boot, whether VirtualBox’s EFI implementation is the limiting factor, or whether both are involved.
+**What is not proven:** whether the cause is in LiberNT’s boot media, VirtualBox’s firmware and boot-device handling, or the Hyper-V-hosted environment logged in `VBox.log`.
 
 ### H3 — WinPE GUI input is unreliable in this guest
 
@@ -187,44 +186,44 @@ It only means the repair workflow depended on a format conversion. Issue [#572](
 
 | Statement | Status |
 |---|---|
-| The virtual disk was 16 GiB | Proven |
-| Partition 3 was 1.9 GiB before the fix | Proven |
+| The VM was first installed on a ~2 GB VHD | Proven |
+| The VHD was later enlarged to 16 GiB | Proven |
+| Disk Management saw 16 GiB, but the OS volume stayed ~2 GB | Proven |
 | The OS was on GPT partition 3 | Proven |
 | EFI firmware was used for the installed OS | Proven in this setup |
 | Extending partition 3 + NTFS fixed guest capacity | Proven |
+| The ISO did not boot with the installed VHD attached, despite boot priority | Proven in this setup |
 | The ISO is WinPE-style installer media | Proven |
-| USB ISO boot fell through to disk | Proven in this setup |
-| The host was using Hyper-V/NEM with 16 virtualized MTRRs | Proven from `VBox.log` |
-| LiberNT’s boot manager is definitively broken | Not proven |
-| The installer is definitively at fault | Not proven |
-| VHD boot support is definitively broken | Not proven |
+| The host was using Hyper-V/NEM with 16 virtualized MTRRs | Proven from `VBox.log`, environment only |
+| The cause of the bootable-media failure | Not proven |
+| Whether LiberNT, VirtualBox, or the host owns the failure | Not proven |
 
-This distinction is why the upstream report should be framed as an investigation request, not as an accusation.
+This is why the upstream report asks for clarification about the bootable-media path instead of accusing a specific component.
 
 ---
 
 ## Why this belongs in the LiberNT issue tracker
 
-A workaround that works for one operator is not documentation. If other LiberNT users install into larger virtual disks and still get a 1.9 GiB system partition, they will hit the same confusion. If the bootable ISO only works reliably through optical media or temporary BIOS boot, that should be documented or fixed.
+A workaround that works for one operator is not documentation. Users who enlarge an installed VHD should be able to reach a bootable recovery environment to stretch the system volume. In this case they could not, and the host-side `diskpart` extend was only a fallback.
 
 The community needs three things:
 
-1. **Expected behavior**: should the installer grow the system partition to fill the disk?
-2. **Supported resize path**: if not, what is the recommended in-guest tool or procedure?
-3. **Boot media guidance**: which firmware and attachment types are officially supported for the installer ISO?
+1. **Bootable media path**: why does the ISO not boot while the installed VHD is attached, even with boot priority set?
+2. **Supported firmware and attachment**: which boot path is supported for installer or recovery media on a VM that already has an installed disk?
+3. **Supported resize path**: what is the recommended procedure to extend the system volume after an installed VHD is enlarged?
 
-Before opening a new issue, I reviewed several existing reports so the new one adds evidence rather than duplicating them:
+Before opening the issue, I reviewed several existing reports so it adds evidence rather than duplicating them:
 
 - [#591](https://github.com/LiberNT/LiberNT/issues/591) — UEFI ISO boot failures on real hardware; a maintainer noted that the boot store and `winload.efi` were added to the ISO tree from 2026-11-25 onward. This case uses a 20261128 build and VirtualBox, so it may be distinct.
 - [#717](https://github.com/LiberNT/LiberNT/issues/717) — second-stage boot problems when starting from USB while CD/Ventoy paths behaved differently. This is the closest match to the USB-versus-optical observation here.
 - [#68](https://github.com/LiberNT/LiberNT/issues/68) — UEFI boot black screen on VirtualBox, linked to Hyper-V/MTRR behavior. This session shares the host condition but not the same observed failure.
 - [#572](https://github.com/LiberNT/LiberNT/issues/572) — VHDX vs VHD bootloader failure on a BIOS Hyper-V VM. Relevant to media-format sensitivity, but not the same error.
-- [#678](https://github.com/LiberNT/LiberNT/issues/678) — installer partition-selection feature request. Related to upgrade-only behavior, but not to the sizing result.
-- [PR #122](https://github.com/LiberNT/LiberNT/pull/122) — verified NTFS shrink and grow, so the report asks about this specific upgrade-style path instead of claiming resize support is absent.
+- [#678](https://github.com/LiberNT/LiberNT/issues/678) — installer partition-selection feature request. Related to existing-installation handling, but not to the bootable-media problem described here.
+- [PR #122](https://github.com/LiberNT/LiberNT/pull/122) — verified NTFS shrink and grow in LiberNT. Included only as background on resize capability, not as an explanation for the bootable-media failure.
 
 ---
 
-## Draft issue body
+## Published issue body
 
 The following is the issue text published as [LiberNT issue #1083](https://github.com/LiberNT/LiberNT/issues/1083). It is preserved here so the evidence trail stays readable even if the issue thread grows.
 
