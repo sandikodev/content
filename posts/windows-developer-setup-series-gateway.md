@@ -14,7 +14,7 @@ tags:
     "clean-setup",
     "series",
   ]
-image: "/images/blog/windows-clean-developer-philosophy.webp"
+image: "/images/blog/windows-developer-setup-series-gateway.webp"
 ai_features:
   mermaid_diagrams: true
   code_snippets: false

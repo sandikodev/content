@@ -15,7 +15,7 @@ tags:
     "clean-setup",
     "richard-stallman",
   ]
-image: "/images/blog/windows-clean-developer-philosophy.webp"
+image: "/images/blog/windows-developer-setup-part1-filosofi.webp"
 ai_features:
   mermaid_diagrams: false
   code_snippets: true

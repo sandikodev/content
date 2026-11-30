@@ -19,7 +19,7 @@ tags:
     "developer-workflow",
     "dependency-management",
   ]
-image: "/images/blog/windows-clean-developer-philosophy.webp"
+image: "/images/blog/windows-developer-setup-part3-language-ecosystems.webp"
 ai_features:
   mermaid_diagrams: true
   code_snippets: true

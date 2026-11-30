@@ -16,7 +16,7 @@ tags:
     "developer-workflow",
     "reproducibility",
   ]
-image: "/images/blog/windows-clean-developer-philosophy.webp"
+image: "/images/blog/windows-developer-setup-part2-wsl2.webp"
 ai_features:
   mermaid_diagrams: true
   code_snippets: true

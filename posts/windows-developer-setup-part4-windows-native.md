@@ -18,7 +18,7 @@ tags:
     "ai",
     "developer-workflow",
   ]
-image: "/images/blog/windows-clean-developer-philosophy.webp"
+image: "/images/blog/windows-developer-setup-part4-windows-native.webp"
 ai_features:
   mermaid_diagrams: true
   code_snippets: true
