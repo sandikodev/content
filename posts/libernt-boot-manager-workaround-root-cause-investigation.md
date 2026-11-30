@@ -16,7 +16,7 @@ tags:
     "bug-report",
     "mcp",
   ]
-image: "/images/posts/architecture-evolution.png"
+image: "/images/posts/libernt-boot-media-thumbnail.webp"
 draft: false
 ---
 

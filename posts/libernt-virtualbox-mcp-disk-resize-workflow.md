@@ -17,7 +17,7 @@ tags:
     "efi",
     "safety",
   ]
-image: "/images/blog/dev-tools.webp"
+image: "/images/posts/libernt-disk-resize-thumbnail.webp"
 draft: false
 ---
 
