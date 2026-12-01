@@ -432,7 +432,10 @@ sudo usermod -aG docker $USER
 
 Hasilnya: Docker Engine jalan langsung di dalam WSL2, tanpa Docker Desktop, tanpa biaya lisensi, tanpa beban GUI yg makan RAM bahkan waktu kita lagi nggak pakai. Krn WSL2 sudah punya kernel Linux sungguhan, Docker jalan dgn performa yg hampir sama dgn Linux native — nggak ada lapisan virtualisasi tambahan yg harus dilewati.
 
+meskipun belakangan WSL Windows menyediakan integrasinya dengan Docker Desktop. Docker Desktop di sini cuma antarmuka GUI; system API-nya tetap pakai docker.io yang jalan di dalam WSL, dan di bawah kernel tetap hypervisor. Untuk setup yg sudah matang, ini cukup efektif — nggak banyak kabel yang berserakan, semuanya mulai dikelola lebih rapi oleh Windows. Tapi tentu, performa Docker di Linux langsung tanpa lewat hypervisor host Windows jauh lebih baik. Ya, lagi-lagi tradeoff bagi yang masih butuh SystemAPI NT milik Windows. (Dan kebanyakan yang mempertanyakan cuma mau paham dari segi GUI, bukan dari segi aplikasi sistem dan pemanggilan fungsi untuk sumber daya yang benar-benar dibutuhkan. That's the whole point.)
+
 ```mermaid
+
 graph TD
     subgraph "❌ Docker Desktop"
         A[Windows Host] --> B[Docker Desktop GUI\n+ lisensi komersial]
