@@ -1,6 +1,6 @@
 ---
-title: "Windows untuk Developer, Part 2: WSL2 Deep Dive — Linux Sungguhan di Dalam Windows"
-description: "Kebanyakan orang install Ubuntu di WSL2 lalu berhenti di situ. Padahal WSL2 bisa jauh lebih dalam — systemd, Nix, Docker tanpa Docker Desktop, sampai backup environment yang bisa di-restore dalam satu command."
+title: "Windows untuk Developer, Bagian 2: WSL2 Lebih Rinci — Linux Sungguhan di Dalam Windows"
+description: "Kebanyakan orang install Ubuntu di WSL2 lalu berhenti di situ. Padahal bisa jauh lebih dalam — systemd, Nix, Docker tanpa Docker Desktop, sampai backup ruang kerja yang bisa di-restore dalam satu perintah."
 date: 2026-04-05T18:31:00+07:00
 author: "Sandikodev"
 categories: ["DevOps"]
@@ -18,7 +18,7 @@ tags:
   ]
 image: "/images/blog/windows-developer-setup-part2-wsl2.webp"
 ai_features:
-  mermaid_diagrams: true
+  mermaid_diagrams: false
   code_snippets: true
   technical_depth: "intermediate"
 content_type: "technical"
@@ -27,17 +27,17 @@ reading_time: true
 draft: false
 ---
 
-_Ini adalah Part 2 dari series [Windows untuk Developer](/blog/windows-developer-setup-series-gateway)._
+_Ini adalah Bagian 2 dari seri [Windows untuk Developer](/blog/windows-developer-setup-series-gateway). Belum baca bagian pertamanya juga nggak apa-apa, tapi kalau mau lihat konteks filosofinya bisa mampir ke sana dulu._
 
 ---
 
 ## WSL2 Bukan Emulasi
 
-Ini hal pertama yang perlu diluruskan, karena banyak yang masih salah paham.
+Ini hal pertama yang perlu diluruskan, krn (jujur) masih banyak yg salah paham soal ini.
 
-WSL1 memang emulasi — ia menerjemahkan syscall Linux ke syscall Windows, yang artinya ada overhead dan ada hal-hal yang tidak bisa berjalan dengan benar. **WSL2 berbeda fundamental**: ia menjalankan Linux kernel sungguhan di dalam Hyper-V lightweight VM. Bukan compatibility layer, bukan terjemahan syscall — kernel Linux asli yang berjalan di sebelah Windows.
+WSL1 memang emulasi — ia menerjemahkan syscall Linux ke syscall Windows, yg artinya ada overhead dan ada beberapa hal yg memang nggak bisa jalan dgn benar. **WSL2 beda secara mendasar**: ia menjalankan kernel Linux sungguhan di dalam Hyper-V lightweight VM. Bukan compatibility layer, bukan terjemahan syscall — tapi kernel Linux asli yg jalan di sebelah Windows.
 
-Artinya apa? Artinya ini:
+artinya apa? kurang lebih ya seperti ini:
 
 ```bash
 # Di dalam WSL2 — ini Linux asli, bukan simulasi
@@ -52,7 +52,7 @@ ls /etc/
 sudo apt install ripgrep fzf tmux neovim
 ```
 
-Filosofi "everything is a file" yang kita bahas di Part 1 tetap berlaku penuh di dalam WSL2. Kamu mendapat semua keindahan Linux — tapi tetap bisa buka browser Windows, pakai aplikasi GUI Windows, dan file Windows bisa diakses dari `/mnt/c/`.
+Filosofi "everything is a file" yg kita bahas di Bagian 1 tetap berlaku penuh di dalam WSL2. Kita dapat semua enaknya Linux — tapi di saat yg sama tetap bisa buka browser Windows, pakai aplikasi GUI Windows, dan file Windows juga bisa diakses langsung dari `/mnt/c/`.
 
 ```mermaid
 graph LR
@@ -83,7 +83,7 @@ graph LR
 
 ## Pilih Distro yang Tepat
 
-Kebanyakan tutorial WSL2 hanya bilang "install Ubuntu" lalu selesai. Padahal WSL2 support banyak distro, dan pilihan distro itu penting.
+kebanyakan tutorial WSL2 di luar sana cuma bilang "install Ubuntu" lalu selesai. Padahal WSL2 itu mendukung banyak distro, dan pilihan distro ini (menurut saya) lumayan penting.
 
 ```powershell
 # Lihat semua distro yang tersedia
@@ -101,15 +101,15 @@ wsl --list --verbose
 # Ubuntu-24.04      Stopped         2
 ```
 
-Saya personally pakai **Debian** untuk development, bukan Ubuntu. Alasannya sederhana: Debian lebih minimal — tidak ada snap packages yang tidak diminta, tidak ada telemetry Ubuntu yang berjalan di background. Yang paling penting, Debian adalah distro yang paling dekat dengan production server yang biasanya juga Debian atau Ubuntu LTS, sehingga paritas antara development environment dan production environment itu mengurangi kejutan saat deploy.
+Saya pribadi pakai **Debian** untuk development, bukan Ubuntu. Alasannya sederhana saja: Debian lebih minimal — nggak ada snap packages yg nggak diminta, nggak ada telemetry Ubuntu yg diam-diam jalan di background. dan yg paling penting buat saya, Debian itu distro yg paling dekat sama production server yg rata-rata juga Debian atau Ubuntu LTS. Jadi kesamaan antara ruang kerja development dgn server production itu ngurangin kejutan waktu deploy.
 
-Kamu bisa punya beberapa distro sekaligus untuk tujuan berbeda — tidak ada yang melarang.
+kita juga bisa punya beberapa distro sekaligus untuk tujuan berbeda — nggak ada yg melarang kok (asal disk cukup saja awsowkskwk).
 
 ---
 
-## Export/Import: Backup dan Replicate Environment
+## Export/Import: Backup dan Replikasi Ruang Kerja
 
-Ini fitur WSL2 yang paling underrated, dan saya tidak mengerti kenapa jarang dibahas.
+Ini fitur WSL2 yg paling jarang dibahas, padahal (jujur) berguna banget.
 
 ```powershell
 # Export WSL instance sebagai file tar
@@ -119,19 +119,19 @@ wsl --export Debian D:\backups\debian-dev-2026.tar
 wsl --import Debian-restored C:\WSL\Debian D:\backups\debian-dev-2026.tar
 ```
 
-Bayangkan skenario ini: kita setup WSL2 dengan semua tools yang kita butuhkan — neovim dengan semua plugin, tmux dengan konfigurasi yang sudah kita tuning berbulan-bulan, semua CLI tools, semua SSH keys. Lalu kita ganti laptop.
+coba bayangkan skenario ini: kita sudah capek-capek setup WSL2 dgn semua tool yg dibutuhkan — neovim dgn semua plugin, tmux dgn konfigurasi yg sudah kita rapikan berbulan-bulan, semua CLI tools, semua SSH keys. Terus tiba-tiba ganti laptop (atau Windows-nya harus install ulang).
 
-Tanpa export/import: setup ulang dari nol, berjam-jam, sambil mencoba mengingat-ingat "dulu install apa saja dan konfigurasinya bagaimana".
+Tanpa export/import: ya setup ulang dari nol, berjam-jam, sambil coba ingat-ingat "dulu install apa saja ya dan konfigurasinya kek mana".
 
-Dengan export/import: copy file tar ke mesin baru, satu command, dan environment yang identik sudah siap — termasuk semua konfigurasi yang sudah kita tuning berbulan-bulan.
+Dengan export/import: tinggal copy file tar ke mesin baru, satu perintah, dan ruang kerja yg identik sudah siap pakai — termasuk semua konfigurasi yg sudah kita tuning berbulan-bulan.
 
-Ini adalah **"replicated environment"** yang sesungguhnya. Simpan file tar-nya di external drive atau cloud storage, dan kita punya backup yang bisa di-restore kapanpun.
+Dengan cara ini, kita punya **"replikasi ruang kerja"** yang praktis. Simpan file tar-nya di external drive atau cloud storage, dan kita punya backup yg bisa di-restore kapan pun.
 
 ---
 
-## systemd: WSL2 yang Lebih "Linux"
+## systemd: WSL2 yang Lebih Terasa "Linux"
 
-Sejak WSL2 versi terbaru, `systemd` sudah didukung secara native. Ini mengubah segalanya.
+Sejak WSL2 versi terbaru, `systemd` sudah didukung langsung. Ini (menurut saya) mengubah banyak hal.
 
 ```bash
 # /etc/wsl.conf — aktifkan systemd
@@ -151,15 +151,13 @@ sudo systemctl status nginx
 systemctl list-units --type=service --state=running
 ```
 
-Sebelum ada systemd support, WSL2 terasa seperti "Linux yang setengah-setengah" — kita bisa install nginx, tapi tidak bisa `systemctl start nginx`, jadi harus jalankan binary-nya langsung dengan cara yang tidak natural. Sekarang batasan itu sudah tidak ada. WSL2 dengan systemd adalah Linux yang hampir production-equivalent.
+Sebelum ada dukungan systemd, WSL2 itu rasanya agak "setengah-setengah" — kita bisa install nginx, tapi nggak bisa `systemctl start nginx`, jadi harus jalanin binary-nya langsung dgn cara yg kurang natural. Sekarang batasan itu sudah nggak ada. WSL2 dgn systemd itu sudah hampir setara sama Linux di production.
 
 ---
 
-## WSLg: GUI Apps Linux di Windows
+## WSLg: Aplikasi GUI Linux di Windows
 
-Ini yang bikin saya masih kagum setiap kali menggunakannya.
-
-WSL2 sekarang support GUI applications Linux secara native via **WSLg** (WSL GUI). Bukan X11 forwarding yang lambat dan laggy — WSLg menggunakan Wayland + RDP untuk rendering yang smooth.
+WSL2 sekarang sudah mendukung aplikasi GUI Linux secara langsung lewat **WSLg** (WSL GUI). Bukan X11 forwarding yg lambat dan patah-patah — WSLg pakai Wayland + RDP jadi rendering-nya jauh lebih mulus.
 
 ```bash
 # Install aplikasi GUI Linux
@@ -170,21 +168,19 @@ gedit &
 # Window gedit muncul di taskbar Windows, berjalan smooth
 ```
 
-Artinya kita bisa pakai **Neovide** (Neovim dengan GPU rendering) langsung dari WSL2, atau bahkan aplikasi GTK/Qt Linux lainnya, tanpa setup X server terpisah.
+Artinya kita bisa pakai **Neovide** (Neovim dgn GPU rendering) langsung dari WSL2, atau bahkan aplikasi GTK/Qt Linux lainnya, tanpa perlu repot setup X server terpisah.
 
 ---
 
 ## Kali Linux di WSL: Ada, Tapi Bukan untuk Sembarangan
 
-Tim Kali Linux sudah melakukan porting resmi ke WSL. Kamu bisa `wsl --install -d kali-linux` dan dalam hitungan menit punya akses ke ratusan tools penetration testing langsung dari Windows.
+Tim Kali Linux sudah melakukan porting resmi ke WSL. Kita bisa `wsl --install -d kali-linux` dan dalam hitungan menit punya akses ke ratusan tool penetration testing langsung dari Windows.
 
-Tapi saya perlu bicara jujur di sini.
+**Kali Linux lebih tepat jalan di mesin virtual yang benar-benar terisolasi**, bukan di WSL yg berbagi kernel dgn host Windows. Ini bukan soal teknis semata — ini soal **etika dan konsekuensi**:
 
-**Kali Linux lebih tepat berjalan di mesin virtual yang benar-benar terisolasi**, bukan di WSL yang berbagi kernel dengan host Windows. Ini bukan soal teknis semata — ini soal **etika dan konsekuensi**:
+Tool di Kali dirancang untuk pengujian keamanan yg _authorized_ — artinya ada asumsi bahwa penggunanya tahu apa yg mereka lakukan dan punya izin untuk melakukannya. Menjalankannya di WSL yg terhubung erat dgn host Windows menaikkan risiko "kecelakaan" yg merembet ke sistem utama, krn batas antara ruang pengujian dan sistem kerja sehari-hari jadi kabur. Isolasi yg memadai bukan paranoia — itu bentuk tanggung jawab.
 
-Tools di Kali dirancang untuk pengujian keamanan yang _authorized_ — artinya ada asumsi bahwa penggunanya tahu apa yang mereka lakukan dan punya izin untuk melakukannya. Menjalankannya di WSL yang terintegrasi dengan host Windows meningkatkan risiko "kecelakaan" yang berdampak ke sistem utama, karena batas antara environment pengujian dan sistem kerja sehari-hari menjadi kabur. Isolasi yang proper bukan paranoia — itu adalah bentuk tanggung jawab.
-
-Untuk VM yang benar-benar terisolasi, ada beberapa pilihan:
+Untuk VM yg benar-benar terisolasi, ada beberapa pilihan:
 
 | Hypervisor         | Lisensi                       | Performa | Catatan                                           |
 | ------------------ | ----------------------------- | -------- | ------------------------------------------------- |
@@ -192,15 +188,15 @@ Untuk VM yang benar-benar terisolasi, ada beberapa pilihan:
 | VMware Workstation | Berbayar                      | Terbaik  | Paling mature untuk enterprise                    |
 | VirtualBox         | Open source, gratis           | Laggy    | Cocok untuk belajar, kurang ideal untuk daily use |
 
-Pilih sesuai kebutuhan dan trade-off yang kamu pahami sepenuhnya. "Kok ribet?" — tidak ribet. Wisdom knowledge memang aslinya sekompleks itu. Karena pada intinya ini bukan hanya soal pragmatis, tapi soal **etis, memahami konsekuensi, dan bertanggung jawab**.
+Pilih saja sesuai kebutuhan dan tradeoff-nya. Ini bukan cuma soal praktis atau nggak, tapi juga soal paham konsekuensi dan tanggung jawab waktu pakai tool keamanan.
 
 ---
 
-## Nix di WSL2: Reproducibility Level Dewa
+## Nix di WSL2: Setup yang Reproducible
 
-Ini adalah rabbit hole terbaik untuk developer yang peduli dengan reproducibility — dan saya tidak menyesal masuk ke dalamnya.
+Kalau peduli soal reproducibility, Nix layak dicoba (meskipun kurva belajarnya lumayan juga).
 
-**Nix** adalah package manager yang berbeda dari semua yang pernah kita kenal. Bukan apt, bukan brew, bukan winget. Nix adalah **functional package manager** — setiap package di-hash berdasarkan semua dependency-nya, sehingga dua instalasi yang sama _selalu_ menghasilkan environment yang identik, di mesin manapun.
+**Nix** itu package manager yg beda dari semua yg pernah kita kenal. Bukan apt, bukan brew, bukan winget. Nix adalah **functional package manager** — tiap paket di-hash berdasarkan semua dependensinya, jadi dua instalasi yg sama _selalu_ menghasilkan kondisi sistem yg identik, di mesin mana pun.
 
 ```bash
 # Install Nix di WSL2
@@ -212,7 +208,7 @@ nix-shell -p nodejs_20 python311 rustc cargo
 # Keluar dari shell → tools hilang, system bersih kembali
 ```
 
-Tapi yang benar-benar powerful adalah **Home Manager** — cara mendefinisikan seluruh environment kita sebagai kode:
+Selain itu ada **Home Manager** — cara mendefinisikan seluruh setup ruang kerja kita sebagai kode:
 
 ```nix
 # ~/.config/home-manager/home.nix
@@ -241,17 +237,17 @@ Tapi yang benar-benar powerful adalah **Home Manager** — cara mendefinisikan s
 }
 ```
 
-Jalankan `home-manager switch` dan seluruh environment kamu terkonfigurasi. Commit `home.nix` ke Git, dan kita punya **dotfiles yang truly reproducible** — bukan hanya symlink ke config files, tapi deklarasi penuh tentang seperti apa environment kita seharusnya.
+Jalankan `home-manager switch` dan seluruh setup kita langsung terkonfigurasi. Commit `home.nix` ke Git, dan kita punya **dotfiles yg benar-benar reproducible** — bukan cuma symlink ke file config, tapi deklarasi penuh tentang spt apa ruang kerja kita seharusnya.
 
-Ini adalah level tertinggi dari "clean and isolated": bukan hanya environment yang bersih, tapi environment yang **deklaratif, reproducible, dan bisa di-version control**.
+Ini (menurut saya) bentuk paling rapi dari prinsip bersih dan terisolasi: bukan cuma ruang kerja yg terpisah, tapi setup yg **deklaratif, reproducible, dan bisa dilacak versinya di Git**.
 
-### Nix untuk Use Case yang Lebih Dalam
+### Nix untuk Kebutuhan yang Lebih Dalam
 
-Kebanyakan orang mengenal Nix hanya untuk mengelola dotfiles atau menggantikan `apt`. Tapi kekuatan Nix yang sesungguhnya justru muncul di use case yang lebih spesifik dan lebih demanding — tempat di mana "works on my machine" bukan sekadar menyebalkan, tapi bisa berarti jam debugging yang sia-sia atau firmware yang tidak bisa di-reproduce.
+Kebanyakan orang kenal Nix cuma buat mengelola dotfiles atau menggantikan `apt`. Padahal manfaatnya justru paling kerasa di kasus yg lebih spesifik — tempat di mana "works on my machine" bukan cuma bikin kesal, tapi bisa berarti berjam-jam debugging yg sia-sia atau firmware yg nggak bisa diulang build-nya.
 
 **Reverse Engineering dan Security Research**
 
-Reverse engineering membutuhkan toolchain yang sangat spesifik — versi tertentu dari `radare2`, `ghidra`, `gdb` dengan patch tertentu, `pwndbg` atau `peda` sebagai GDB extension, `pwntools`, `ROPgadget`, dan seterusnya. Masalahnya, versi yang berbeda dari tools ini sering tidak kompatibel satu sama lain, dan environment yang "kotor" bisa menghasilkan false positive atau false negative saat analisis.
+Reverse engineering butuh toolchain yg sangat spesifik — versi tertentu dari `radare2`, `ghidra`, `gdb` dgn patch tertentu, `pwndbg` atau `peda` sebagai ekstensi GDB, `pwntools`, `ROPgadget`, dst. Masalahnya, versi yg berbeda dari tool-tool ini sering nggak cocok satu sama lain, dan kondisi sistem yg "kotor" bisa memicu hasil analisis yg meleset.
 
 ```nix
 # shell.nix untuk reverse engineering environment
@@ -280,11 +276,11 @@ pkgs.mkShell {
 }
 ```
 
-Setiap sesi analisis dimulai dari environment yang identik. Tidak ada "kemarin bisa, sekarang tidak bisa" karena ada update library yang tidak disengaja.
+Setiap sesi analisis dimulai dari kondisi yg identik. Nggak ada lagi cerita "kemarin bisa, sekarang nggak bisa" cuma gara-gara ada update library yg nggak sengaja ikut ke-install.
 
 **Low-Level Programming: OS Development dan Memory Management**
 
-Kalau kamu sedang menulis kernel module, mengerjakan OS dari scratch, atau bereksperimen dengan memory allocator, kita butuh toolchain yang sangat presisi — versi GCC atau Clang yang spesifik, linker script yang tepat, QEMU untuk emulasi, dan cross-compiler untuk target arsitektur yang berbeda.
+Kalau lagi nulis kernel module, ngoprek OS dari nol, atau eksperimen sama memory allocator, kita butuh toolchain yg presisi — versi GCC atau Clang yg spesifik, linker script yg pas, QEMU untuk emulasi, dan cross-compiler untuk target arsitektur yg beda.
 
 ```nix
 # shell.nix untuk OS/kernel development
@@ -316,18 +312,18 @@ pkgs.mkShell {
 }
 ```
 
-Yang penting di sini bukan hanya tools-nya, tapi juga **isolasi dari library host**. Saat membangun bare-metal binary, kamu tidak ingin ada header atau library dari sistem host yang secara tidak sengaja ikut ter-link. Nix shell memastikan environment benar-benar bersih dari kontaminasi semacam itu.
+Yg penting di sini bukan cuma tool-nya, tapi juga **isolasi dari library host**. Waktu bangun bare-metal binary, kita tentu nggak mau ada header atau library dari sistem host yg diam-diam ikut ter-link. Nix shell memastikan ruang build benar-benar bersih dari kontaminasi semacam itu.
 
 **IoT dan Embedded: ESP-IDF, RTOS, dan SDK Management**
 
-Ini adalah use case yang paling sering diabaikan tapi paling menyakitkan kalau tidak ditangani dengan benar. Development untuk ESP32 dengan ESP-IDF, STM32 dengan ARM toolchain, atau RTOS seperti Zephyr atau FreeRTOS membutuhkan:
+Ini kasus yg sering bikin pusing kalau nggak ditangani dgn benar. Development untuk ESP32 dgn ESP-IDF, STM32 dgn ARM toolchain, atau RTOS spt Zephyr atau FreeRTOS itu butuh:
 
-- Versi toolchain yang sangat spesifik (ESP-IDF v5.x butuh Python versi tertentu, xtensa-gcc versi tertentu)
-- Environment variable yang tepat (`IDF_PATH`, `IDF_TOOLS_PATH`, dll)
-- Python virtual environment yang terisolasi untuk tools ESP-IDF
-- USB device access yang proper
+- Versi toolchain yg sangat spesifik (ESP-IDF v5.x butuh Python versi tertentu, xtensa-gcc versi tertentu)
+- Variabel sistem yg tepat (`IDF_PATH`, `IDF_TOOLS_PATH`, dll)
+- Python virtual setup yg terisolasi untuk tool ESP-IDF
+- Akses USB device yg benar dan stabil
 
-Tanpa Nix, setup ini biasanya berakhir dengan script `install.sh` yang harus dijalankan manual, environment variable yang harus di-export setiap sesi, dan konflik antara proyek ESP32 dan proyek Python lain yang kebetulan butuh versi Python berbeda.
+Tanpa Nix, setup begini biasanya berujung ke script `install.sh` yg harus dijalanin manual, variabel sistem yg harus di-export tiap kali buka sesi baru, dan bentrok antara proyek ESP32 dgn proyek Python lain yg kebetulan butuh versi Python beda.
 
 ```nix
 # shell.nix untuk ESP32 development dengan ESP-IDF
@@ -357,11 +353,11 @@ pkgs.mkShell {
 }
 ```
 
-Setiap developer di tim mendapat environment yang identik. Tidak ada lagi "di laptop saya bisa flash, di laptop kamu tidak bisa" karena versi xtensa-gcc yang berbeda.
+Setiap developer di tim dapat kondisi ruang kerja yg identik. Nggak ada lagi "di laptop saya bisa flash, di laptop kamu gagal" cuma krn versi xtensa-gcc-nya beda.
 
 **Cross-Compilation untuk Berbagai Target**
 
-Nix punya `pkgsCross` — kumpulan toolchain untuk cross-compilation ke berbagai arsitektur yang sudah dikonfigurasi dengan benar:
+Nix punya `pkgsCross` — kumpulan toolchain buat cross-compilation ke berbagai arsitektur yg sudah dikonfigurasi dgn rapi:
 
 ```nix
 { pkgs ? import <nixpkgs> {} }:
@@ -380,11 +376,11 @@ Nix punya `pkgsCross` — kumpulan toolchain untuk cross-compilation ke berbagai
 }
 ```
 
-Ini adalah sesuatu yang di luar Nix biasanya membutuhkan jam setup manual — download toolchain, extract, set PATH, pastikan tidak konflik dengan toolchain lain. Dengan Nix, semua itu menjadi deklaratif.
+Ini hal yg di luar Nix biasanya makan waktu berjam-jam buat setup manual — download toolchain, extract, atur PATH, pastikan nggak bentrok sama toolchain lain. Dgn Nix, semuanya jadi deklaratif.
 
-**Reproducible Research dan Eksperimen**
+**Riset dan Eksperimen yang Bisa Diulang**
 
-Untuk penelitian yang butuh reproducibility — benchmark performa, eksperimen compiler, atau analisis binary — Nix memungkinkan kita mendefinisikan environment eksperimen secara eksplisit dan menyimpannya bersama kode:
+Untuk riset yg butuh hasil yg bisa diulang — benchmark performa, eksperimen compiler, atau analisis binary — Nix bikin kita bisa mendefinisikan kondisi eksperimen secara eksplisit dan menyimpannya bareng kode:
 
 ```nix
 # flake.nix — environment yang di-pin ke commit nixpkgs tertentu
@@ -406,15 +402,15 @@ Untuk penelitian yang butuh reproducibility — benchmark performa, eksperimen c
 }
 ```
 
-Dengan `flake.nix`, environment di-pin ke commit nixpkgs yang spesifik. Artinya enam bulan kemudian, atau di mesin orang lain, `nix develop` akan menghasilkan environment yang **byte-for-byte identik** — termasuk versi compiler yang sama, versi library yang sama, bahkan versi linker yang sama.
+Dengan `flake.nix`, setup-nya di-pin ke commit nixpkgs yg spesifik. Artinya enam bulan lagi, atau di mesin orang lain, `nix develop` bakal menghasilkan kondisi yg **byte-for-byte identik** — termasuk versi compiler yg sama, versi library yg sama, bahkan versi linker yg sama.
 
 ---
 
 ## Docker di WSL2: Tanpa Docker Desktop
 
-Docker Desktop untuk Windows adalah aplikasi yang berat. Sejak 2022, ia juga membutuhkan lisensi untuk penggunaan komersial. Dan sebenarnya, kita tidak membutuhkannya.
+Docker Desktop untuk Windows itu aplikasi yg berat. Sejak 2022, ia juga butuh lisensi untuk penggunaan komersial. dan sebenernya, kita nggak membutuhkannya.
 
-Docker Engine bisa diinstall langsung di dalam WSL2:
+Docker Engine bisa dipasang langsung di dalam WSL2:
 
 ```bash
 # Install Docker Engine di WSL2 Debian
@@ -434,7 +430,7 @@ sudo apt install docker-ce docker-ce-cli containerd.io docker-compose-plugin
 sudo usermod -aG docker $USER
 ```
 
-Hasilnya: Docker Engine yang berjalan langsung di dalam WSL2, tanpa Docker Desktop, tanpa lisensi fee, tanpa overhead GUI yang memakan RAM bahkan saat kita tidak sedang menggunakannya. Karena WSL2 sudah punya Linux kernel sungguhan, Docker berjalan dengan performa yang hampir identik dengan Linux native — tidak ada lapisan virtualisasi tambahan yang perlu dilalui.
+Hasilnya: Docker Engine jalan langsung di dalam WSL2, tanpa Docker Desktop, tanpa biaya lisensi, tanpa beban GUI yg makan RAM bahkan waktu kita lagi nggak pakai. Krn WSL2 sudah punya kernel Linux sungguhan, Docker jalan dgn performa yg hampir sama dgn Linux native — nggak ada lapisan virtualisasi tambahan yg harus dilewati.
 
 ```mermaid
 graph TD
@@ -454,13 +450,13 @@ graph TD
 
 ---
 
-## Interoperabilitas: Akses Localhost Lintas Environment
+## Interoperabilitas: Akses Localhost Lintas Sistem
 
-Salah satu hal yang sering membingungkan: bagaimana dev server yang berjalan di WSL2 bisa diakses dari browser Windows?
+Salah satu hal yg sering bikin bingung: gimana caranya dev server yg jalan di WSL2 bisa diakses dari browser Windows?
 
-Jawabannya: **WSL2 melakukan localhost mirroring secara otomatis**. Dev server yang berjalan di `0.0.0.0:3000` di dalam WSL2 bisa langsung diakses dari `localhost:3000` di browser Windows.
+Jawabannya sederhana: **WSL2 melakukan localhost mirroring secara otomatis**. Dev server yg jalan di `0.0.0.0:3000` di dalam WSL2 bisa langsung dibuka lewat `localhost:3000` di browser Windows.
 
-Untuk remote server via SSH, ada **SSH Local Port Forwarding**:
+Untuk remote server lewat SSH, ada **SSH Local Port Forwarding**:
 
 ```bash
 # Akses port 3000 di remote server seolah-olah berjalan di localhost
@@ -470,15 +466,15 @@ ssh -L 8080:localhost:3000 user@remote-server
 # Traffic diteruskan melalui tunnel SSH ke remote:3000
 ```
 
-Keuntungannya: kita tidak perlu membuka port firewall di server publik, karena semua traffic lewat jalur SSH yang sudah aman.
+Keuntungannya: kita nggak perlu buka port firewall di server publik, krn semua traffic lewat jalur SSH yg sudah aman.
 
-Kebanyakan IDE modern dengan fitur Remote SSH (VS Code, JetBrains) sudah melakukan port forwarding ini secara otomatis — kita tidak perlu setup manual.
+Kebanyakan IDE modern dgn fitur Remote SSH (VS Code, JetBrains) sudah melakukan port forwarding ini secara otomatis — jadi kita nggak perlu setup manual lagi.
 
 ---
 
-## Setup WSL2 yang Minimal tapi Serius
+## Setup WSL2 Minimal dari Nol
 
-Ini urutan yang saya rekomendasikan untuk setup WSL2 dari nol:
+Ini urutan yg saya sarankan kalau mau setup WSL2 dari nol:
 
 ```powershell
 # 1. Install WSL2 dengan Debian
@@ -511,10 +507,10 @@ git config --global commit.gpgsign true
 wsl --export Debian D:\backups\debian-fresh.tar
 ```
 
-Dari sini, kita bisa tambahkan Nix untuk reproducibility, atau langsung install Docker Engine untuk container workflow.
+Dari titik ini, kita tinggal pilih mau tambah Nix untuk reproducibility, atau langsung install Docker Engine buat alur kerja container.
 
 ---
 
-_Lanjut ke [Part 3: Language Ecosystems](/blog/windows-developer-setup-part3-language-ecosystems) untuk strategi isolasi per bahasa pemrograman._
+_Lanjut ke [Bagian 3: Ekosistem Bahasa](/blog/windows-developer-setup-part3-language-ecosystems) untuk strategi isolasi tiap bahasa pemrograman._
 
-_Atau kembali ke [Series Gateway](/blog/windows-developer-setup-series-gateway)._
+_Atau kembali ke [ringkasan seri](/blog/windows-developer-setup-series-gateway)._
